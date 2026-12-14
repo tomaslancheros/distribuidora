@@ -1,0 +1,328 @@
+{
+  "info": {
+    "_postman_id": "84f08721-8613-46a9-8c61-7e53ea96a301",
+    "name": "Distribuidora Tomás Lancheros API",
+    "description": "Flujo de prueba del taller: autenticación Sanctum, CRUD de productos, clientes y pedidos. Configure adminEmail, adminPassword y categoriaId antes de ejecutar.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "adminEmail", "value": "admin@tudominio.com" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "categoriaId", "value": "1" },
+    { "key": "productoId", "value": "" },
+    { "key": "productoPedidoId1", "value": "" },
+    { "key": "productoPedidoId2", "value": "" },
+    { "key": "clienteId", "value": "" },
+    { "key": "pedidoId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Estado del servicio",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/estado"
+      }
+    },
+    {
+      "name": "Login y obtener token",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login responde 200', function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set('token', pm.response.json().access_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listar productos con filtros",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/productos?buscar=&precio_max=100000"
+      }
+    },
+    {
+      "name": "Crear producto para CRUD",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoria_id\": {{categoriaId}},\n  \"nombre\": \"Producto de prueba API\",\n  \"referencia\": \"CRUD-{{$guid}}\",\n  \"descripcion\": \"Creado desde Postman\",\n  \"marca\": \"Prueba\",\n  \"modelo_compatible\": \"NS 200\",\n  \"precio\": 19000,\n  \"stock\": 8,\n  \"estado\": true\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/productos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Producto creado (201)', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('productoId', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ver producto",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/productos/{{productoId}}"
+      }
+    },
+    {
+      "name": "Actualizar producto",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"precio\": 19500,\n  \"stock\": 12\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/productos/{{productoId}}"
+      }
+    },
+    {
+      "name": "Producto inválido (espera 422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoria_id\": {{categoriaId}},\n  \"nombre\": \"Precio inválido\",\n  \"referencia\": \"INVALID-{{$guid}}\",\n  \"precio\": -1,\n  \"stock\": 1\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/productos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Validación responde 422', function () { pm.response.to.have.status(422); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Eliminar producto CRUD",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/productos/{{productoId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Producto eliminado (204)', function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crear producto para pedido 1",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoria_id\": {{categoriaId}},\n  \"nombre\": \"Producto pedido uno\",\n  \"referencia\": \"ORDER-{{$guid}}\",\n  \"precio\": 10000,\n  \"stock\": 5,\n  \"estado\": true\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/productos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Producto para pedido creado', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('productoPedidoId1', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crear producto para pedido 2",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoria_id\": {{categoriaId}},\n  \"nombre\": \"Producto pedido dos\",\n  \"referencia\": \"ORDER-{{$guid}}\",\n  \"precio\": 15000,\n  \"stock\": 5,\n  \"estado\": true\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/productos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Producto para pedido creado', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('productoPedidoId2', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crear cliente",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Cliente de prueba Postman\",\n  \"nit_o_cedula\": \"{{$guid}}\",\n  \"telefono\": \"3001234567\",\n  \"departamento\": \"Cundinamarca\",\n  \"ciudad\": \"Bogotá\",\n  \"direccion\": \"Calle 1 # 2-3\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/clientes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cliente creado (201)', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('clienteId', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listar clientes",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/clientes"
+      }
+    },
+    {
+      "name": "Crear pedido con varios productos",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cliente_id\": {{clienteId}},\n  \"items\": [\n    { \"producto_id\": {{productoPedidoId1}}, \"cantidad\": 1 },\n    { \"producto_id\": {{productoPedidoId2}}, \"cantidad\": 2 }\n  ]\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/pedidos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Pedido creado (201)', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('pedidoId', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listar pedidos del vendedor",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/pedidos"
+      }
+    },
+    {
+      "name": "Cancelar pedido y devolver stock",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"cancelado\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/pedidos/{{pedidoId}}/estado"
+      }
+    },
+    {
+      "name": "Logout y revocar token",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/logout"
+      }
+    }
+  ]
+}
